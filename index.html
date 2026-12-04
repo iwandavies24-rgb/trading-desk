@@ -199,6 +199,19 @@ function renderChart(){
   const box=D.bots.map(b=>`<div class="${b.alive?'':'c'}"><span>${dot(b.color,1)} ${b.name.split(' ')[0]}</span><b>${usd(b.alive?b.equity:0)}</b></div>`).join('');
   return `<div class="chartwrap">${s}<div class="bbox">${box}</div></div>`;
 }
+function lsrc(k){return k==='kind:normal'?'rule trades':k==='kind:copy'?'all COPY trades':k==='kind:news'?'all NEWS trades':k.startsWith('copy:')?'COPY '+esc(k.slice(5)):k.startsWith('news:')?'NEWS '+esc(k.slice(5)):esc(k);}
+function renderLearn(){const L=D.learn;if(!L||!L.bots)return '';
+  const rg=L.regime||{},rcol={cold:'#64B5FF',hot:'#FF9F0A',normal:'#8E8E93'}[rg.label]||'#8E8E93',al=new Set(D.bots.filter(b=>b.alive).map(b=>b.name));
+  const sp=(v,d)=>v==null?'–':(v>=0?'+':'')+Number(v).toFixed(d==null?1:d);
+  let h=`<div class="row"><h2 style="margin-top:14px">🧠 Learning</h2><span class="sub" style="font-size:14px">${L.samples?L.samples.resolved+' missed moves checked':''}</span></div>`;
+  h+=`<div class="card lg"><div class="h"><span>Market regime</span><span class="pill" style="background:${rcol};font-size:12px">${esc(String(rg.label||'normal').toUpperCase())}</span></div><div class="p">SOL ${sp(rg.sol_chg30,2)}% /30m · volume ×${Number(rg.vol_ratio||1).toFixed(2)} · ${Math.round((rg.breadth||0)*100)}% of hot pools green · skipped coins drift ${sp(rg.drift)}%${rg.label==='cold'?'<br><b>Cold market: everyone is stricter and buys smaller.</b>':''}</div></div>`;
+  h+=`<div class="card list">`+L.bots.filter(b=>al.has(b.name)).map(b=>{const adj=[];
+    if(b.size_mult!==1)adj.push('size ×'+Number(b.size_mult).toFixed(2));if(b.floors)adj.push(esc(b.floors));if(b.sl_mult!==1)adj.push('SL ×'+Number(b.sl_mult).toFixed(2));if(b.tp_mult!==1)adj.push('TP ×'+Number(b.tp_mult).toFixed(2));
+    return `<div class="pr">${dot(col(b.name))}<div class="mid"><div class="ti">${b.name}</div><div class="su">${adj.length?adj.join(' · '):'no changes yet — still watching'}${b.vetoes?' · '+b.vetoes+' skipped by learner':''}</div></div><div class="amt"><span class="${b.ret==null?'sub':b.ret>=0?'pos':'neg'}">${b.ret==null?'–':sp(b.ret)+'%'}</span><small>${b.win==null?'':b.win+'% win · '}${Math.round(b.n)} seen</small></div></div>`;}).join('')+`</div>`;
+  const row=x=>`<div class="sr"><span>${lsrc(x.key)}${x.muted?' <span class="tg bu">MUTED</span>':''}</span><b class="${x.ret>=0?'pos':'neg'}">${sp(x.ret)}% <span class="sub" style="font-weight:500">· ${x.win}% win · ${Math.round(x.n)}</span></b></div>`;
+  if((L.top||[]).length||(L.bottom||[]).length)h+=`<div class="card lg"><div class="h"><span>Best / worst sources</span><span class="tm">avg % per trade</span></div><div style="margin-top:6px">${(L.top||[]).map(row).join('')}${(L.bottom||[]).map(row).join('')}</div></div>`;
+  h+=`<div class="fine" style="margin:6px 10px 12px">Learns from every trade and every coin it skipped (re-checked 15/30 min later). Changes are small and capped: size ×0.5–1.5, entry floors, SL/TP ±20%. The +$10 stays.</div>`;
+  return h;}
 function renderRoyale(){
   const L=leader(),alive=D.bots.filter(b=>b.alive).sort((a,b)=>a.rank-b.rank),last=alive[alive.length-1];
   const day=new Date(D.start).toLocaleDateString('en-GB',{weekday:'short',timeZone:'Europe/London'});
@@ -208,6 +221,7 @@ function renderRoyale(){
   h+=renderChart();
   h+=`<div class="cd" id="cdr"></div>`;
   h+=openPosRoyale();
+  h+=renderLearn();
   h+=`<div class="row"><h2 style="margin-top:14px">Royale log</h2><span class="sub" style="font-size:14px">${D.n_alive} alive</span></div>`;
   const ev=[...D.cut_events].reverse();
   if(!ev.length)h+=`<div class="card lg"><div class="p" style="margin:0">${D.phase==='waiting'?'Nothing yet. First cut at 10:00 — the lowest balance is out and its cash goes to the leader.':'No cuts yet. Next cut at '+(D.next&&D.next.hour?String(D.next.hour).padStart(2,'0')+':00':'—')+'.'}</div></div>`;
