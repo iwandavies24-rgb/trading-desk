@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Add a home screen widget · Trading Desk</title>
+<style>
+:root{
+  --bg:#000; --card:#1C1C1E; --text:#fff; --sub:#8E8E93; --line:#38383A;
+  --profit:#32D74B; --warn:#FF9F0A;
+  --radius:16px; --maxw:430px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+#app{max-width:var(--maxw);margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(28px + env(safe-area-inset-bottom))}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin:0 2px 16px}
+.hdr h1{font-size:28px;font-weight:800;margin:0;letter-spacing:-.5px}
+.paper{white-space:nowrap;font-size:10.5px;font-weight:700;letter-spacing:.8px;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:3px 9px}
+.sub{color:var(--sub);font-size:15px;line-height:1.4;margin:0 2px 16px}
+.card{background:var(--card);border-radius:var(--radius);padding:16px 16px 8px;margin-bottom:16px}
+ol{margin:0;padding:0 0 8px 22px}
+li{margin:0 0 12px;font-size:16px;line-height:1.4;padding-left:4px}
+li a{color:var(--profit);font-weight:600}
+.btn{display:block;width:100%;appearance:none;border:0;border-radius:14px;background:var(--profit);color:#000;font:inherit;font-size:17px;font-weight:800;padding:14px 16px;margin:4px 0 16px;cursor:pointer}
+.btn[disabled]{opacity:.6}
+.msg{min-height:1.3em;text-align:center;font-size:14px;font-weight:600;margin:-6px 0 10px;color:var(--profit)}
+.msg.err{color:#FF453A}
+.back{display:block;text-align:center;color:var(--sub);text-decoration:none;font-size:15px;font-weight:600;margin-top:8px}
+.fine{font-size:12px;color:var(--sub);text-align:center;margin:16px 10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <h1>Home screen widget</h1>
+    <span class="paper">PAPER</span>
+  </div>
+  <p class="sub">A real iPhone widget for this paper Trading Desk, using the free Scriptable app. It shows equity, the leader, how many bots are alive, and whether the royale is waiting, live, or finished.</p>
+  <button class="btn" id="copy" type="button">Copy script</button>
+  <div class="msg" id="msg"></div>
+  <div class="card">
+    <ol>
+      <li>Install <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable from the App Store</a>.</li>
+      <li>Open it, tap <b>+</b>, then paste the script you copied.</li>
+      <li>Name it <b>Trading Desk</b> and tap Done.</li>
+      <li>Long-press the home screen, tap <b>+</b>, choose <b>Scriptable</b>, and add a Small or Medium widget.</li>
+      <li>Long-press the widget, tap <b>Edit Widget</b>, and set Script to <b>Trading Desk</b>.</li>
+    </ol>
+  </div>
+  <p class="fine">Paper trading — pretend money. Tapping the widget opens the dashboard. It refreshes about every five minutes.</p>
+  <a class="back" href="./index.html">← Back to Trading Desk</a>
+</div>
+<script>
+const btn = document.getElementById("copy");
+const msg = document.getElementById("msg");
+function say(text, err){
+  msg.textContent = text;
+  msg.className = "msg" + (err ? " err" : "");
+}
+btn.addEventListener("click", async () => {
+  btn.disabled = true;
+  say("Copying…");
+  try {
+    const r = await fetch("./widget.js?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("Could not load widget.js (" + r.status + ")");
+    const text = await r.text();
+    if (!text || !text.includes("Trading Desk")) throw new Error("Unexpected script contents");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      if (!document.execCommand("copy")) throw new Error("Clipboard copy failed");
+      document.body.removeChild(ta);
+    }
+    say("Copied. Paste it in Scriptable.");
+  } catch (e) {
+    say(e && e.message ? e.message : "Copy failed", true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

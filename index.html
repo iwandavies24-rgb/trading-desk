@@ -205,6 +205,7 @@ function renderWidget(){
   <div><div class="wb">${usd(D.total_equity)}</div><div style="text-align:right"><span class="pill ${mult<1?'loss':''}">${mult.toFixed(2)}x</span></div></div></div>
   ${sparkline(D,mult<1?'#FF453A':'#32D74B')}
   <div class="ft"><span class="dot sm" style="background:${c}"></span>${f?`${f.side==='BUY'?'Bought':'Sold'} ${esc(f.symbol)} ${usd(f.size)} · ${new Date(f.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Europe/London'})}`:'Waiting for '+hm(D.start)+' London'}</div></div>
+  <a href="widget.html" style="display:block;text-align:center;margin:14px 10px 0;font-size:15px;font-weight:700;color:var(--profit);text-decoration:none">Add a real widget to your home screen →</a>
   <div class="fine">Paper trading — pretend money.</div>`;
 }
 function renderRecap(){
