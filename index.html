@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Trading Desk · PAPER</title>
+<link rel="manifest" href="https://files.catbox.moe/vdzdui.webmanifest">
+<link rel="apple-touch-icon" href="https://files.catbox.moe/m4wbxs.png">
+<link rel="icon" href="https://files.catbox.moe/j63wi6.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Trading Desk">
+
+<style>
+/* ===== THEME: swap these variables (and bot colours come from server.py COLORS) ===== */
+:root{
+  --bg:#000; --card:#1C1C1E; --card2:#2C2C2E; --text:#fff; --sub:#8E8E93; --line:#38383A;
+  --profit:#32D74B; --loss:#FF453A; --warn:#FF9F0A;
+  --radius:16px; --radius-lg:24px; --maxw:430px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+#app{max-width:var(--maxw);margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(86px + env(safe-area-inset-bottom))}
+.sub{color:var(--sub)} .pos{color:var(--profit)} .neg{color:var(--loss)}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 12px}
+.hdr h1{font-size:28px;white-space:nowrap;font-weight:800;margin:0;letter-spacing:-.5px}
+.paper{white-space:nowrap;font-size:10.5px;font-weight:700;letter-spacing:.8px;color:var(--warn);border:1px solid var(--warn);border-radius:99px;padding:3px 9px}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.dot.sm{width:9px;height:9px}
+.notif .t{font-weight:700;font-size:15px} .notif .b{font-size:15px;margin-top:4px;line-height:1.3}
+.status{font-size:13px;margin:2px 4px 10px}
+.status b{color:var(--text);font-weight:700;letter-spacing:.3px}
+.big{font-size:48px;font-weight:800;letter-spacing:-1.5px;margin:2px 2px 0;line-height:1.05}
+.delta{display:flex;align-items:center;gap:10px;margin:6px 2px 14px;font-size:17px;font-weight:600}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-weight:800;font-size:14px;background:var(--profit);color:#000}
+.pill.loss{background:var(--loss);color:#000} .pill.red{background:rgba(255,69,58,.18);color:var(--loss);font-weight:700;font-size:13px}
+.nowp{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:99px;padding:7px 13px;font-size:13px;margin:0 0 14px}
+h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
+.stand{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.stand:last-child{border-bottom:0} .stand .rk{width:16px;color:var(--sub);font-size:14px;text-align:center}
+.stand .nm{font-weight:700;font-size:16px} .stand .st{font-size:12.5px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stand .mid{flex:1;min-width:0} .stand .bal{font-weight:800;font-size:17px}
+.stand.cut{opacity:.42}
+.list{padding:0}
+.act{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.act:last-child{border-bottom:0} .act .mid{flex:1;min-width:0}
+.act .ti{font-weight:600;font-size:15.5px} .act .su{font-size:12px;color:var(--sub);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .amt{font-weight:700;font-size:15.5px}
+.wait{border:1px solid var(--warn);background:rgba(255,159,10,.08)}
+.wait .w1{font-size:17px;font-weight:800;color:var(--warn)} .wait .w2{font-size:34px;font-weight:800;margin:6px 0 2px;letter-spacing:-1px}
+.tab{display:none} .tab.on{display:block}
+/* royale */
+.kick{font-size:13px;color:var(--sub);margin:2px 2px 0} .gl{font-size:14px;color:var(--sub);margin:4px 2px 10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:0 2px 8px}
+.legend .cutk{color:var(--loss)}
+.chartwrap{position:relative;background:var(--card);border-radius:var(--radius);padding:8px 4px 4px;margin-bottom:8px}
+.chartwrap svg{width:100%;height:auto;display:block}
+.bbox{position:absolute;top:10px;right:10px;background:rgba(28,28,30,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:10px;padding:6px 8px;font-size:10.5px;line-height:1.55;pointer-events:none}
+.bbox div{display:flex;align-items:center;gap:6px;justify-content:space-between} .bbox .c{opacity:.45}
+.cd{font-size:15px;color:var(--sub);margin:4px 2px 4px} .cd b{color:var(--text);font-size:17px;font-weight:800}
+.lg{padding:13px 14px;margin-bottom:10px} .lg .h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15.5px}
+.lg .p{font-size:14px;color:#d1d1d6;margin-top:6px;line-height:1.35} .lg .tm{color:var(--sub);font-weight:500;font-size:14px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sr{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+/* widget */
+.widget{background:#000;border:1px solid #2a2a2c;border-radius:var(--radius-lg);padding:16px;margin-bottom:14px;box-shadow:0 0 0 1px #000 inset}
+.widget .l{display:flex;gap:10px;align-items:center}
+.widget .ic{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#32D74B,#0A84FF);display:flex;align-items:center;justify-content:center;font-size:16px}
+.widget .tt{font-weight:800;font-size:15px} .widget .ss{font-size:12.5px;color:var(--sub)}
+.widget .wb{font-size:26px;font-weight:800;text-align:right} .widget svg{width:100%;height:64px;margin:10px 0 6px;display:block}
+.widget .ft{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:7px}
+/* recap */
+.rc{margin:2px 2px 0}.rc .t{font-size:30px;font-weight:800;letter-spacing:-.5px}.rc .s{font-size:14px;color:var(--sub);margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.grid .c{background:var(--card);border-radius:14px;padding:11px 10px} .grid .k{font-size:11.5px;color:var(--sub)} .grid .v{font-size:19px;font-weight:800;margin-top:3px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fine{font-size:12px;color:var(--sub);text-align:center;margin:16px 10px}
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:rgba(18,18,20,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.tabbar .in{display:flex;width:100%;max-width:var(--maxw)} .tabbar button{flex:1;background:none;border:0;color:var(--sub);font:inherit;font-size:11px;font-weight:600;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar button .i{font-size:20px;line-height:1} .tabbar button.on{color:var(--text)}
+.foot{font-size:11.5px;color:var(--sub);text-align:center;margin:10px 0}
+</style></head>
+<body><div id="app">
+  <div class="hdr"><h1 id="title">Trading Desk</h1><span class="paper">PAPER · PRETEND $</span></div>
+
+  <section class="tab on" id="t-desk"></section>
+  <section class="tab" id="t-royale"></section>
+  <section class="tab" id="t-widget"></section>
+  <section class="tab" id="t-recap"></section>
+  <div class="foot" id="foot">loading…</div>
+</div>
+<nav class="tabbar"><div class="in" id="tabs"></div></nav>
+<script>
+const $=s=>document.querySelector(s);
+const API='https://textdb.dev/api/data/royale-f5cc1635639fb8010e605e44';
+let D=null, tab=new URLSearchParams(location.search).get('tab')||localStorage.getItem('tab')||'desk', skew=0;
+const usd=(x,d=2)=>'$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(x,d=2)=>(x>=0?'+':'-')+usd(Math.abs(x),d);
+const hm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
+const dot=(c,sm)=>`<span class="dot ${sm?'sm':''}" style="background:${c}"></span>`;
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const col=n=>(D.bots.find(b=>b.name===n)||{}).color||'#8E8E93';
+const SHORT={'Runner':'Rides trending winners · trailing stop','Sniper':'Brand-new pump.fun launches','Momentum':'Strong 5m/1h gains with volume','Grad Watch':'Near/just past pump.fun graduation','Dip Buyer':'Buys pullbacks on liquid tokens','Trending':'Top trending pools'};
+const nowMs=()=>Date.now()+skew;
+function fmtCd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+  return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(r).padStart(2,'0');}
+function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
+function renderTabs(){$('#tabs').innerHTML=tabsDef().map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')"><span class="i">${i}</span>${l}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+tab));
+  $('#title').textContent={desk:'Trading Desk',royale:'Royale',widget:'Widget',recap:'Session recap'}[tab];}
+function setTab(k){tab=k;localStorage.setItem('tab',k);renderTabs();window.scrollTo(0,0);}
+function leader(){return D.bots.filter(b=>b.alive).sort((a,b)=>a.rank-b.rank)[0];}
+function totalSeries(){const H=D.history;if(!H.ts.length)return[];return H.ts.map((t,i)=>({t:new Date(t).getTime(),v:D.bots.reduce((s,b)=>s+(H.series[b.name][i]||0),0)}));}
+function lastFeedWords(){
+  if(D.phase==='waiting')return `Waiting for ${hm(D.start)} London — ${D.bots.length} bots with ${usd(D.bot_start,0)} each. No trades yet.`;
+  const f=D.feed[0];if(!f)return 'Royale started — no trades yet.';
+  if(f.side==='BUY')return `${f.bot} bought ${f.symbol} · ${usd(f.size)}${f.cash_pct?` · ${Math.round(f.cash_pct)}% of its cash`:''}.`;
+  return `${f.bot} sold ${f.symbol} · ${usd(f.size)} · ${f.pnl>=0?'+':'-'}${usd(Math.abs(f.pnl))} (${f.reason.split(' ')[0].replace('time-stop','time stop')}).`;
+}
+function ago(iso){const s=Math.max(0,(nowMs()-new Date(iso).getTime())/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m ago':hm(iso);}
+function subtitle(b){
+  if(!b.alive){const c=b.cut;return `cut ${String(b.cut_hour).padStart(2,'0')}:00`+(c&&c.amount!=null?` · ${usd(c.amount)} → ${c.leader}`:'');}
+  if(D.phase==='waiting')return SHORT[b.name]||'';
+  const p=b.positions.length;return p?`holding ${b.positions.map(x=>x.symbol).slice(0,2).join(', ')}${p>2?' +'+(p-2):''}`:'in cash · '+usd(b.cash);
+}
+function renderDesk(){
+  const tot=D.total_equity,st=D.start_capital,d=tot-st,pc=d/st*100,mult=tot/st;
+  const L=leader(),open=D.bots.reduce((s,b)=>s+(b.alive?b.positions.length:0),0);
+  const bots=[...D.bots].sort((a,b)=>(b.alive-a.alive)||(a.alive?a.rank-b.rank:(b.cut_hour-a.cut_hour)));
+  let h='';
+  if(D.phase==='waiting')h+=`<div class="card wait"><div class="w1">⏳ Waiting to start at ${hm(D.start)} London</div><div class="w2" id="cdw">--:--:--</div><div class="sub" style="font-size:13px">Six bots × ${usd(D.bot_start,0)} pretend dollars. Trading starts automatically.</div></div>`;
+  h+=`<div class="card notif"><div class="row"><span class="t">Grok Bot 👽</span><span class="sub" style="font-size:13px">${D.feed[0]?ago(D.feed[0].ts):'now'}</span></div><div class="b">${esc(lastFeedWords())}</div></div>`;
+  h+=`<div class="row status"><span class="sub">paper trading · live prices</span><span>${D.phase==='waiting'?'':dot(L.color,1)} <b>${D.phase==='waiting'?D.n_alive+' BOTS READY':L.name.toUpperCase()}</b> ${D.phase==='waiting'?'':'leads · '+open+' open'}</span></div>`;
+  h+=`<div class="big">${usd(tot)}</div>`;
+  h+=`<div class="delta"><span class="${d>=0?'pos':'neg'}">${d>=0?'▲':'▼'} ${usd(Math.abs(d))} (${Math.abs(pc).toFixed(2)}%)</span><span class="pill ${mult<1?'loss':''}">${mult.toFixed(2)}x</span></div>`;
+  const held=D.bots.filter(b=>b.alive&&b.positions.length).map(b=>({b,p:[...b.positions].sort((x,y)=>y.entry_ts.localeCompare(x.entry_ts))[0]})).sort((x,y)=>y.p.entry_ts.localeCompare(x.p.entry_ts))[0];
+  if(held)h+=`<div class="nowp">${dot(held.b.color,1)}<span><b>${held.b.name}</b> · holding ${esc(held.p.symbol)}</span></div>`;
+  h+=`<div class="card list">`+bots.map((b,i)=>`<div class="stand ${b.alive?'':'cut'}"><span class="rk">${b.alive?b.rank:'–'}</span>${dot(b.color)}<div class="mid"><div class="nm">${b.name}</div><div class="st">${esc(subtitle(b))}</div></div><div class="bal">${usd(b.alive?b.equity:0)}</div></div>`).join('')+`</div>`;
+  h+=`<h2>Activity</h2><div class="card list">`;
+  h+=D.feed.length?D.feed.slice(0,30).map(f=>{const buy=f.side==='BUY';
+    const amt=buy?`<span class="neg">-${usd(f.size)}</span>`:`<span class="${f.pnl>=0?'pos':'neg'}">${sgn(f.pnl)}</span>`;
+    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?'slip '+f.slip+'%':esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
+    :`<div class="act"><div class="mid sub">No trades yet — bots start at ${hm(D.start)} London.</div></div>`;
+  h+=`</div>`;
+  $('#t-desk').innerHTML=h;
+}
+/* ---------- chart ---------- */
+function renderChart(){
+  const H=D.history,W=360,Hh=230,pl=34,pr=8,pt=26,pb=22;
+  const t0=new Date(D.start).getTime();
+  let tN=Math.max(nowMs(),H.ts.length?new Date(H.ts[H.ts.length-1]).getTime():0);
+  if(D.phase==='finished')tN=new Date(D.end).getTime();
+  tN=Math.max(tN,t0+30*60e3);
+  let vals=[];D.bots.forEach(b=>H.series[b.name].forEach(v=>{if(v!=null)vals.push(v)}));
+  if(!vals.length)vals=[D.bot_start];
+  let lo=Math.min(...vals,D.bot_start),hi=Math.max(...vals,D.bot_start);const padv=Math.max(2,(hi-lo)*.12);lo-=padv;hi+=padv;
+  const X=t=>pl+(t-t0)/(tN-t0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb);
+  let s=`<svg viewBox="0 0 ${W} ${Hh}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Helvetica,Arial" >`;
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2c2c2e" stroke-width="1"/><text x="${pl-4}" y="${y+3}" fill="#8E8E93" font-size="9" text-anchor="end">$${v.toFixed(0)}</text>`;}
+  const step=tN-t0>4*3600e3?2:1;
+  for(let h=Math.ceil(t0/3600e3);h*3600e3<=tN;h+=step){const t=h*3600e3;s+=`<text x="${X(t)}" y="${Hh-6}" fill="#8E8E93" font-size="9" text-anchor="middle">${hm(new Date(t).toISOString())}</text>`;}
+  D.cut_events.forEach((c,i)=>{const x=X(new Date(c.ts).getTime());if(x<pl||x>W-pr)return;
+    s+=`<line x1="${x}" x2="${x}" y1="${pt-8}" y2="${Hh-pb}" stroke="#FF453A" stroke-width="1" stroke-dasharray="3 3"/><text x="${x-2}" y="${pt-11+ (i%2)*0}" fill="#FF453A" font-size="9" text-anchor="end">${String(c.hour).padStart(2,'0')}:00 cut</text>`;});
+  D.cuts.filter(c=>!c.done&&!c.skipped&&new Date(c.ts)<=tN).forEach(c=>{});
+  D.bots.forEach(b=>{let p='';H.ts.forEach((t,i)=>{const v=H.series[b.name][i];if(v==null)return;p+=(p?'L':'M')+X(new Date(t).getTime()).toFixed(1)+' '+Y(v).toFixed(1);});
+    if(p)s+=`<path d="${p}" fill="none" stroke="${b.color}" stroke-width="${b.alive?1.8:1.2}" opacity="${b.alive?1:.6}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const lastI=(()=>{for(let i=H.ts.length-1;i>=0;i--)if(H.series[b.name][i]!=null)return i;return -1})();
+    if(lastI>=0)s+=`<circle cx="${X(new Date(H.ts[lastI]).getTime())}" cy="${Y(H.series[b.name][lastI])}" r="2.8" fill="${b.color}"/>`;});
+  if(!H.ts.length)s+=`<text x="${W/2}" y="${Hh/2}" fill="#8E8E93" font-size="12" text-anchor="middle">Chart starts when trading begins at ${hm(D.start)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(D.bot_start)}" y2="${Y(D.bot_start)}" stroke="#636366" stroke-dasharray="2 4"/>`;
+  s+=`</svg>`;
+  const box=D.bots.map(b=>`<div class="${b.alive?'':'c'}"><span>${dot(b.color,1)} ${b.name.split(' ')[0]}</span><b>${usd(b.alive?b.equity:0)}</b></div>`).join('');
+  return `<div class="chartwrap">${s}<div class="bbox">${box}</div></div>`;
+}
+function renderRoyale(){
+  const L=leader(),alive=D.bots.filter(b=>b.alive).sort((a,b)=>a.rank-b.rank),last=alive[alive.length-1];
+  const day=new Date(D.start).toLocaleDateString('en-GB',{weekday:'short',timeZone:'Europe/London'});
+  let h=`<div class="kick">${day} · ${D.bots.length} bots × ${usd(D.bot_start,0)} · ${D.n_alive} alive · paper</div><div class="big" style="font-size:42px">${usd(D.total_equity)}</div>`;
+  h+=`<div class="gl">${D.phase==='waiting'?'Waiting to start at '+hm(D.start)+' London':L.name+' leads · '+last.name+' last at '+usd(last.equity)}</div>`;
+  h+=`<div class="legend"><span>1 line = 1 bot's balance</span><span class="cutk">✂️ cut</span><span>cash → #1</span></div>`;
+  h+=renderChart();
+  h+=`<div class="cd" id="cdr"></div>`;
+  h+=`<div class="row"><h2 style="margin-top:14px">Royale log</h2><span class="sub" style="font-size:14px">${D.n_alive} alive</span></div>`;
+  const ev=[...D.cut_events].reverse();
+  if(!ev.length)h+=`<div class="card lg"><div class="p" style="margin:0">${D.phase==='waiting'?'Nothing yet. First cut at 10:00 — the lowest balance is out and its cash goes to the leader.':'No cuts yet. Next cut at '+(D.next&&D.next.hour?String(D.next.hour).padStart(2,'0')+':00':'—')+'.'}</div></div>`;
+  ev.forEach(c=>{const t=String(c.hour).padStart(2,'0')+':00';
+    h+=`<div class="card lg"><div class="h"><span>${dot('#FF453A',1)} ${c.loser} cut</span><span class="tm">${t}</span></div><div class="p">Lowest balance at the ${t} cut. Everything it held was sold and its cash went to ${c.leader||'the leader'}.</div></div>`;
+    if(c.amount!=null)h+=`<div class="card lg"><div class="h"><span>${dot(col(c.leader),1)} ${c.leader}</span><span class="pos">+${usd(c.amount)}</span></div><div class="p">${c.loser}'s cash → ${c.leader}</div></div>`;
+    if(c.sells.length)h+=`<div class="card lg"><div class="pills">${c.sells.map(x=>`<span class="pill red">sold ${esc(x.symbol)}</span>`).join('')}</div></div>`;
+    if(c.standings.length)h+=`<div class="card lg"><div class="h"><span>Standings at ${t} cut</span></div><div style="margin-top:6px">${c.standings.map((s,i)=>`<div class="sr"><span>${i+1}  ${dot(col(s.bot),1)} ${s.bot}</span><b>${usd(s.equity)}</b></div>`).join('')}</div></div>`;
+  });
+  $('#t-royale').innerHTML=h;tickCd();
+}
+function sparkline(h,color){const S=totalSeries();if(S.length<2)return `<svg viewBox="0 0 300 64"><line x1="0" x2="300" y1="32" y2="32" stroke="${color}" stroke-dasharray="3 4" opacity=".5"/></svg>`;
+  const lo=Math.min(...S.map(p=>p.v)),hi=Math.max(...S.map(p=>p.v)),t0=S[0].t,t1=S[S.length-1].t,sp=(hi-lo)||1;
+  const pts=S.map(p=>`${((p.t-t0)/(t1-t0||1)*300).toFixed(1)},${(60-(p.v-lo)/sp*56).toFixed(1)}`);
+  return `<svg viewBox="0 0 300 64" preserveAspectRatio="none"><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/></svg>`;}
+function renderWidget(){
+  const L=leader(),mult=D.total_equity/D.start_capital,f=D.feed[0],c=mult<1?'var(--loss)':'var(--profit)';
+  $('#t-widget').innerHTML=`<div class="sub" style="font-size:13px;margin:0 2px 8px">Lock-screen style widget (paper)</div><div class="widget"><div class="row"><div class="l"><div class="ic">📈</div><div><div class="tt">Trading Desk</div><div class="ss">${D.n_alive} alive · ${D.phase==='waiting'?'waiting':L.name+' leads'}</div></div></div>
+  <div><div class="wb">${usd(D.total_equity)}</div><div style="text-align:right"><span class="pill ${mult<1?'loss':''}">${mult.toFixed(2)}x</span></div></div></div>
+  ${sparkline(D,mult<1?'#FF453A':'#32D74B')}
+  <div class="ft"><span class="dot sm" style="background:${c}"></span>${f?`${f.side==='BUY'?'Bought':'Sold'} ${esc(f.symbol)} ${usd(f.size)} · ${new Date(f.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Europe/London'})}`:'Waiting for '+hm(D.start)+' London'}</div></div>
+  <div class="fine">Paper trading — pretend money.</div>`;
+}
+function renderRecap(){
+  if(D.phase!=='finished'){$('#t-recap').innerHTML='';return;}
+  const r=D.recap,tot=D.total_equity,mult=tot/D.start_capital,W=D.bots.find(b=>b.name===r.winner)||{color:'#fff',name:'—'};
+  const S=totalSeries();let curve='';
+  if(S.length>1){const lo=Math.min(...S.map(p=>p.v)),hi=Math.max(...S.map(p=>p.v)),t0=S[0].t,t1=S[S.length-1].t,sp=(hi-lo)||1;
+    curve=`<svg viewBox="0 0 340 120" preserveAspectRatio="none" style="width:100%;height:120px"><polyline fill="none" stroke="${mult<1?'#FF453A':'#32D74B'}" stroke-width="2.2" points="${S.map(p=>((p.t-t0)/(t1-t0||1)*340).toFixed(1)+','+(112-(p.v-lo)/sp*104).toFixed(1)).join(' ')}"/></svg>`;}
+  const fmt=iso=>new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Europe/London'});
+  $('#t-recap').innerHTML=`<div class="rc"><div class="s">Fri ${fmt(D.start)} → ${fmt(D.end)} · ${D.bots.length} bots · ${r.cuts} cuts · paper</div><div class="big" style="margin-top:10px;font-size:56px">${usd(tot)}</div>
+  <div class="delta"><span class="sub">from ${usd(D.start_capital)}</span><span class="pill ${mult<1?'loss':''}">${mult.toFixed(2)}x</span></div></div>
+  <div class="card">${curve}</div>
+  <div class="grid"><div class="c"><div class="k">Trades</div><div class="v">${r.trades}</div></div>
+  <div class="c"><div class="k">Green</div><div class="v">${r.green_pct==null?'–':Math.round(r.green_pct)+'%'}</div></div>
+  <div class="c"><div class="k">Winner</div><div class="v" style="font-size:15px">${dot(W.color,1)} ${W.name}</div></div>
+  <div class="c"><div class="k">Cuts</div><div class="v">${r.cuts}</div></div>
+  <div class="c"><div class="k">Biggest buy</div><div class="v">${r.biggest_buy==null?'–':usd(r.biggest_buy)}</div></div>
+  <div class="c"><div class="k">Cash handed on</div><div class="v">${usd(r.handed_on)}</div></div></div>
+  <div class="card"><div class="row"><b>👑 Royale · cut every hour</b><span class="pill ${mult<1?'loss':''}">${mult.toFixed(2)}x</span></div></div>
+  <div class="fine">Paper trading — pretend money, nothing to withdraw.</div>`;
+}
+function tickCd(){
+  if(!D)return;
+  const el=$('#cdr'),w=$('#cdw');let txt='';
+  if(D.next){const ms=new Date(D.next.ts).getTime()-nowMs();txt=fmtCd(ms);
+    if(el)el.innerHTML=D.phase==='waiting'?`starts in <b>${txt}</b>`:`${D.next.label} in <b>${txt}</b>`;
+    if(w)w.textContent=txt;}
+  else if(el)el.innerHTML=D.phase==='finished'?'Royale finished · everything sold at 18:30':'';
+}
+function render(){renderTabs();renderDesk();renderRoyale();renderWidget();renderRecap();
+  const age=D.pushed_at?Math.round(Date.now()/1000-D.pushed_at):null;$('#foot').textContent=`PAPER TRADING · pretend money · no wallet · data ${age==null?'':age+'s old · '}${new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/London'})} London`+(age!=null&&age>90?' · ⚠ box not pushing — data is stale':'');}
+async function load(){
+  try{const r=await fetch(API+'?_='+Date.now(),{cache:'no-store'});D=JSON.parse(await r.text());window.__okAt=Date.now();if(D.error){$('#foot').textContent=D.error;return;}
+    if(tab==='recap'&&D.phase!=='finished')tab='desk';render();}
+  catch(e){$('#foot').textContent='connection lost — retrying…';}
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('https://files.catbox.moe/63f46e.js').catch(()=>{});
+load();setInterval(load,10000);setInterval(tickCd,1000);
+</script></body></html>
