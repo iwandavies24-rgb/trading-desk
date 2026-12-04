@@ -85,26 +85,22 @@ h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
 .tabbar button .i{font-size:20px;line-height:1} .tabbar button.on{color:var(--text)}
 .foot{font-size:11.5px;color:var(--sub);text-align:center;margin:10px 0}
 
-/* radar */
-.rsec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}.rsec h2{margin:0}
-.rnote{font-size:12px;color:var(--sub);margin:2px 2px 10px;line-height:1.35}
-.rrow{display:flex;gap:11px;padding:11px 14px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;align-items:flex-start}
-.rrow:last-child{border-bottom:0}.rrow .mid{flex:1;min-width:0}
-.rrow .ti{font-weight:700;font-size:15.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.rrow .su{font-size:12px;color:var(--sub);margin-top:2px;line-height:1.35}
-.rrow .amt{font-weight:800;font-size:15.5px;text-align:right;white-space:nowrap}.rrow .amt small{display:block;font-weight:500;font-size:11.5px;color:var(--sub)}
+/* positions */
+.pr{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}
+.pr .mid{flex:1;min-width:0}.pr .ti{font-weight:700;font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pr .ti a{color:inherit;text-decoration:underline;text-decoration-color:#48484a;text-underline-offset:3px}
+.pr .su{font-size:11.5px;color:var(--sub);margin-top:2px;line-height:1.35}
+.pr .amt{text-align:right;font-weight:800;font-size:16px;white-space:nowrap}.pr .amt small{display:block;font-weight:500;font-size:11.5px;color:var(--sub)}
+.bh{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}.bh .sub{font-weight:500;font-size:12px}
+/* tags */
 .tg{font-size:10px;font-weight:800;letter-spacing:.5px;border-radius:99px;padding:2px 7px;background:rgba(50,215,75,.16);color:var(--profit)}
-.tg.g{background:rgba(10,132,255,.2);color:#64B5FF}.tg.r{background:rgba(255,69,58,.16);color:var(--loss)}.tg.w{background:rgba(255,159,10,.18);color:var(--warn)}
-.cl{border:1px solid var(--profit);background:rgba(50,215,75,.07)}
-.rempty{padding:14px;color:var(--sub);font-size:14px}
-.rsells .rrow{opacity:.8}
+.tg.cp{background:rgba(10,132,255,.2);color:#64B5FF}.tg.bu{background:rgba(255,69,58,.18);color:var(--loss)}
 </style></head>
 <body><div id="app">
   <div class="hdr"><h1 id="title">Trading Desk</h1><span class="paper">PAPER · PRETEND $</span></div>
 
   <section class="tab on" id="t-desk"></section>
   <section class="tab" id="t-royale"></section>
-  <section class="tab" id="t-radar"></section>
   <section class="tab" id="t-widget"></section>
   <section class="tab" id="t-recap"></section>
   <div class="foot" id="foot">loading…</div>
@@ -114,6 +110,7 @@ h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
 const $=s=>document.querySelector(s);
 const API='https://textdb.dev/api/data/royale-f5cc1635639fb8010e605e44';
 let D=null, tab=new URLSearchParams(location.search).get('tab')||localStorage.getItem('tab')||'desk', skew=0;
+if(!['desk','royale','widget','recap'].includes(tab))tab='desk';
 const usd=(x,d=2)=>'$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sgn=(x,d=2)=>(x>=0?'+':'-')+usd(Math.abs(x),d);
 const hm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
@@ -124,35 +121,10 @@ const SHORT={'Runner':'Rides trending winners · trailing stop','Sniper':'Brand-
 const nowMs=()=>Date.now()+skew;
 function fmtCd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
   return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(r).padStart(2,'0');}
-function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['radar','Radar','◎'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
-/*RADAR*/
-function rAgo(ts){const s=Math.max(0,Date.now()/1000-ts);return s<60?'now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m ago':'1d+ ago';}
-const rUsd=x=>x==null?'–':x>=1e6?'$'+(x/1e6).toFixed(1)+'M':x>=1e3?'$'+(x/1e3).toFixed(x>=1e4?0:1)+'k':'$'+Math.round(x);
-function rLink(u){return /^https:\/\/dexscreener\.com\//.test(u||'')?u:'#';}
-function renderRadar(){
-  const R=D&&D.radar,el=$('#t-radar');
-  if(!R||R.error||!R.updated){el.innerHTML=`<div class="card"><b>Radar offline</b><div class="sub" style="margin-top:6px;font-size:13px">The box isn't sending radar data yet${R&&R.error?' ('+esc(R.error)+')':''}.</div></div>`;return;}
-  const age=Math.round(Date.now()/1000-R.updated),W=R.wallets||{},T=R.thresholds||{};
-  let h=`<div class="rnote">Read-only alerts from public on-chain data. <b>Not trading advice and the paper bots ignore it.</b> Watching ${W.total||0} wallets (${W.kol||0} KOL · ${W.gmgn||0} GMGN)${age>120?` · <span class="neg">⚠ ${Math.round(age/60)}m stale</span>`:''}.</div>`;
-  const cl=R.clusters||[];
-  h+=`<div class="rsec"><h2>🔥 KOL clusters</h2><span class="sub" style="font-size:12px">≥${T.cluster_min||2} wallets · ${T.cluster_window_min||60}m</span></div>`;
-  h+=cl.length?cl.map(c=>`<a class="card rrow cl" style="border-radius:var(--radius);margin-bottom:10px" href="${rLink(c.url)}" target="_blank" rel="noopener"><div class="mid"><div class="ti">${esc(c.symbol)} <span class="tg">${c.n} WALLETS</span></div><div class="su">${(c.wallets||[]).map(w=>esc(w.w)+' '+rUsd(w.usd)).join(' · ')}</div><div class="su">${c.mcap?'mcap '+rUsd(c.mcap)+' · ':''}last buy ${rAgo(c.last_ts)}</div></div><div class="amt pos">${rUsd(c.total_usd)}<small>total bought</small></div></a>`).join(''):`<div class="card rempty">No token bought by 2+ tracked wallets in the last hour.</div>`;
-  const b=R.kol_buys||[];
-  h+=`<div class="rsec"><h2>👛 Wallet buys</h2><span class="sub" style="font-size:12px">≥${rUsd(T.min_usd||100)}</span></div><div class="card list">`;
-  h+=b.length?b.map(e=>`<a class="rrow" href="${rLink(e.url)}" target="_blank" rel="noopener"><div class="mid"><div class="ti">${esc(e.symbol)} <span class="tg ${e.wtype==='GMGN'?'g':''}">${e.wtype==='GMGN'?'GMGN':'KOL'}</span></div><div class="su">${esc(e.wallet)}${e.wtype==='GMGN'?' · '+esc(e.cat):''} · ${rAgo(e.ts)}</div><div class="su">${e.mcap?'mcap '+rUsd(e.mcap):''}${e.liq?' · liq '+rUsd(e.liq):''}</div></div><div class="amt pos">${rUsd(e.usd)}<small>bought</small></div></a>`).join(''):`<div class="rempty">No wallet buys seen yet.</div>`;
-  h+=`</div>`;
-  const s=R.spikes||[];
-  h+=`<div class="rsec"><h2>⚡ Volume spikes</h2><span class="sub" style="font-size:12px">${T.spike_mult||4}× 5m vol · or +${T.pump_chg5||25}% 5m</span></div><div class="card list">`;
-  h+=s.length?s.map(e=>`<a class="rrow" href="${rLink(e.url)}" target="_blank" rel="noopener"><div class="mid"><div class="ti">${esc(e.symbol)} <span class="tg ${e.kind==='PUMP'?'w':''}">${e.kind==='PUMP'?'PUMP':e.kind==='VOL'?(e.mult?e.mult+'×':'VOL'):(e.mult&&e.mult<99?e.mult+'× + PUMP':'NEW + PUMP')}</span></div><div class="su">5m vol ${rUsd(e.vol5)} · ${e.buys}/${e.sells} buys/sells · ${rAgo(e.ts)}</div><div class="su">liq ${rUsd(e.liq)}${e.mcap?' · mcap '+rUsd(e.mcap):''}${e.age_m!=null&&e.age_m<1440?' · age '+(e.age_m<60?e.age_m+'m':Math.round(e.age_m/60)+'h'):''}</div></div><div class="amt ${e.chg5>=0?'pos':'neg'}">${e.chg5>=0?'+':''}${e.chg5}%<small>5m price</small></div></a>`).join(''):`<div class="rempty">No spikes flagged yet.</div>`;
-  h+=`</div>`;
-  const k=R.kol_sells||[];
-  if(k.length){h+=`<div class="rsec"><h2>📤 Wallet sells</h2></div><div class="card list rsells">`+k.map(e=>`<a class="rrow" href="${rLink(e.url)}" target="_blank" rel="noopener"><div class="mid"><div class="ti">${esc(e.symbol)} <span class="tg r">SELL</span></div><div class="su">${esc(e.wallet)} · ${rAgo(e.ts)}</div></div><div class="amt neg">${rUsd(e.usd)}</div></a>`).join('')+`</div>`;}
-  el.innerHTML=h;
-}
-
+function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
 function renderTabs(){$('#tabs').innerHTML=tabsDef().map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')"><span class="i">${i}</span>${l}</button>`).join('');
   document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+tab));
-  $('#title').textContent={desk:'Trading Desk',royale:'Royale',radar:'Radar',widget:'Widget',recap:'Session recap'}[tab];}
+  $('#title').textContent={desk:'Trading Desk',royale:'Royale',widget:'Widget',recap:'Session recap'}[tab];}
 function setTab(k){tab=k;localStorage.setItem('tab',k);renderTabs();window.scrollTo(0,0);}
 function leader(){return D.bots.filter(b=>b.alive).sort((a,b)=>a.rank-b.rank)[0];}
 function totalSeries(){const H=D.history;if(!H.ts.length)return[];return H.ts.map((t,i)=>({t:new Date(t).getTime(),v:D.bots.reduce((s,b)=>s+(H.series[b.name][i]||0),0)}));}
@@ -164,10 +136,20 @@ function lastFeedWords(){
 }
 function ago(iso){const s=Math.max(0,(nowMs()-new Date(iso).getTime())/1000);return s<60?'now':s<3600?Math.floor(s/60)+'m ago':hm(iso);}
 function subtitle(b){
-  if(!b.alive){const c=b.cut;return `cut ${String(b.cut_hour).padStart(2,'0')}:00`+(c&&c.amount!=null?` · ${usd(c.amount)} → ${c.leader}`:'');}
+  if(!b.alive){const c=b.cut;if(c&&c.kind==='bust')return `busted ${c.hhmm} · down 85%+`+(c.amount!=null?` · ${usd(c.amount)} → ${c.leader}`:'');return `cut ${String(b.cut_hour).padStart(2,'0')}:00`+(c&&c.amount!=null?` · ${usd(c.amount)} → ${c.leader}`:'');}
   if(D.phase==='waiting')return SHORT[b.name]||'';
   const p=b.positions.length;return p?`holding ${b.positions.map(x=>x.symbol).slice(0,2).join(', ')}${p>2?' +'+(p-2):''}`:'in cash · '+usd(b.cash);
 }
+function fpx(x){return x==null?'–':x>=1?x.toFixed(x>=100?1:3):x>=0.001?Number(x.toPrecision(3)).toString():x.toExponential(2).replace('e-','e-');}
+function heldFor(iso){const m=Math.max(0,Math.floor((nowMs()-new Date(iso).getTime())/60000));return m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';}
+function posRow(p,b,showBot){const pc=p.px&&p.ep?(p.px/p.ep-1)*100:p.pnl_pct,cl=pc>=0?'pos':'neg';
+  const link='https://dexscreener.com/solana/'+encodeURIComponent(p.pool);
+  return `<div class="pr">${dot(b.color)}<div class="mid"><div class="ti"><a href="${link}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.cp?' <span class="tg cp">COPY</span>':''}</div><div class="su">${showBot?b.name+' · ':''}entry ${fpx(p.ep)} → now ${fpx(p.px)} · held ${heldFor(p.entry_ts)}${p.cp?' · '+esc(p.cp):''}</div></div><div class="amt"><span class="${cl}">${pc>=0?'+':''}${pc.toFixed(1)}%</span><small>${usd(p.cost)} in · ${usd(p.value)} now</small></div></div>`;}
+function openPosDesk(){const all=[];D.bots.forEach(b=>{if(b.alive)(b.positions||[]).forEach(p=>all.push({p,b}));});
+  all.sort((x,y)=>y.p.entry_ts.localeCompare(x.p.entry_ts));
+  return `<h2>Open positions</h2><div class="card list">`+(all.length?all.map(x=>posRow(x.p,x.b,true)).join(''):`<div class="pr"><div class="mid sub">No open positions — everyone is in cash.</div></div>`)+`</div>`;}
+function openPosRoyale(){return `<h2 style="margin-top:14px">Open positions by bot</h2>`+D.bots.filter(b=>b.alive).map(b=>{const ps=[...(b.positions||[])].sort((x,y)=>y.entry_ts.localeCompare(x.entry_ts)),u=ps.reduce((s,p)=>s+(p.value-p.cost),0);
+  return `<div class="card list" style="margin-bottom:10px"><div class="bh"><span>${dot(b.color)} ${b.name}</span><span class="sub">${ps.length?ps.length+' open · <span class="'+(u>=0?'pos':'neg')+'">'+sgn(u)+'</span>':'in cash · '+usd(b.cash)}</span></div>`+ps.map(p=>posRow(p,b,false)).join('')+`</div>`;}).join('');}
 function renderDesk(){
   const tot=D.total_equity,st=D.start_capital,d=tot-st,pc=d/st*100,mult=tot/st;
   const L=leader(),open=D.bots.reduce((s,b)=>s+(b.alive?b.positions.length:0),0);
@@ -181,10 +163,11 @@ function renderDesk(){
   const held=D.bots.filter(b=>b.alive&&b.positions.length).map(b=>({b,p:[...b.positions].sort((x,y)=>y.entry_ts.localeCompare(x.entry_ts))[0]})).sort((x,y)=>y.p.entry_ts.localeCompare(x.p.entry_ts))[0];
   if(held)h+=`<div class="nowp">${dot(held.b.color,1)}<span><b>${held.b.name}</b> · holding ${esc(held.p.symbol)}</span></div>`;
   h+=`<div class="card list">`+bots.map((b,i)=>`<div class="stand ${b.alive?'':'cut'}"><span class="rk">${b.alive?b.rank:'–'}</span>${dot(b.color)}<div class="mid"><div class="nm">${b.name}</div><div class="st">${esc(subtitle(b))}</div></div><div class="bal">${usd(b.alive?b.equity:0)}</div></div>`).join('')+`</div>`;
+  h+=openPosDesk();
   h+=`<h2>Activity</h2><div class="card list">`;
   h+=D.feed.length?D.feed.slice(0,30).map(f=>{const buy=f.side==='BUY';
     const amt=buy?`<span class="neg">-${usd(f.size)}</span>`:`<span class="${f.pnl>=0?'pos':'neg'}">${sgn(f.pnl)}</span>`;
-    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?'slip '+f.slip+'%':esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
+    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}${/^copy/i.test(f.reason||'')?' <span class="tg cp">COPY</span>':''}${/^busted/i.test(f.reason||'')?' <span class="tg bu">BUST</span>':''}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?(/^copy/i.test(f.reason||'')?esc((f.reason.match(/^copy (.+?) \(/)||['',''])[1])+' · ':'')+'slip '+f.slip+'%':esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
     :`<div class="act"><div class="mid sub">No trades yet — bots start at ${hm(D.start)} London.</div></div>`;
   h+=`</div>`;
   $('#t-desk').innerHTML=h;
@@ -205,7 +188,7 @@ function renderChart(){
   const step=tN-t0>4*3600e3?2:1;
   for(let h=Math.ceil(t0/3600e3);h*3600e3<=tN;h+=step){const t=h*3600e3;s+=`<text x="${X(t)}" y="${Hh-6}" fill="#8E8E93" font-size="9" text-anchor="middle">${hm(new Date(t).toISOString())}</text>`;}
   D.cut_events.forEach((c,i)=>{const x=X(new Date(c.ts).getTime());if(x<pl||x>W-pr)return;
-    s+=`<line x1="${x}" x2="${x}" y1="${pt-8}" y2="${Hh-pb}" stroke="#FF453A" stroke-width="1" stroke-dasharray="3 3"/><text x="${x-2}" y="${pt-11+ (i%2)*0}" fill="#FF453A" font-size="9" text-anchor="end">${String(c.hour).padStart(2,'0')}:00 cut</text>`;});
+    s+=`<line x1="${x}" x2="${x}" y1="${pt-8}" y2="${Hh-pb}" stroke="#FF453A" stroke-width="1" stroke-dasharray="3 3"/><text x="${x-2}" y="${pt-11+ (i%2)*0}" fill="#FF453A" font-size="9" text-anchor="end">${c.kind==='bust'?c.hhmm+' bust':String(c.hour).padStart(2,'0')+':00 cut'}</text>`;});
   D.cuts.filter(c=>!c.done&&!c.skipped&&new Date(c.ts)<=tN).forEach(c=>{});
   D.bots.forEach(b=>{let p='';H.ts.forEach((t,i)=>{const v=H.series[b.name][i];if(v==null)return;p+=(p?'L':'M')+X(new Date(t).getTime()).toFixed(1)+' '+Y(v).toFixed(1);});
     if(p)s+=`<path d="${p}" fill="none" stroke="${b.color}" stroke-width="${b.alive?1.8:1.2}" opacity="${b.alive?1:.6}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -221,17 +204,18 @@ function renderRoyale(){
   const day=new Date(D.start).toLocaleDateString('en-GB',{weekday:'short',timeZone:'Europe/London'});
   let h=`<div class="kick">${day} · ${D.bots.length} bots × ${usd(D.bot_start,0)} · ${D.n_alive} alive · paper</div><div class="big" style="font-size:42px">${usd(D.total_equity)}</div>`;
   h+=`<div class="gl">${D.phase==='waiting'?'Waiting to start at '+hm(D.start)+' London':L.name+' leads · '+last.name+' last at '+usd(last.equity)}</div>`;
-  h+=`<div class="legend"><span>1 line = 1 bot's balance</span><span class="cutk">✂️ cut</span><span>cash → #1</span></div>`;
+  h+=`<div class="legend"><span>1 line = 1 bot's balance</span><span class="cutk">✂️ cut / bust</span><span>cash → #1</span></div>`;
   h+=renderChart();
   h+=`<div class="cd" id="cdr"></div>`;
+  h+=openPosRoyale();
   h+=`<div class="row"><h2 style="margin-top:14px">Royale log</h2><span class="sub" style="font-size:14px">${D.n_alive} alive</span></div>`;
   const ev=[...D.cut_events].reverse();
   if(!ev.length)h+=`<div class="card lg"><div class="p" style="margin:0">${D.phase==='waiting'?'Nothing yet. First cut at 10:00 — the lowest balance is out and its cash goes to the leader.':'No cuts yet. Next cut at '+(D.next&&D.next.hour?String(D.next.hour).padStart(2,'0')+':00':'—')+'.'}</div></div>`;
-  ev.forEach(c=>{const t=String(c.hour).padStart(2,'0')+':00';
-    h+=`<div class="card lg"><div class="h"><span>${dot('#FF453A',1)} ${c.loser} cut</span><span class="tm">${t}</span></div><div class="p">Lowest balance at the ${t} cut. Everything it held was sold and its cash went to ${c.leader||'the leader'}.</div></div>`;
+  ev.forEach(c=>{const bu=c.kind==='bust',t=bu?c.hhmm:String(c.hour).padStart(2,'0')+':00';
+    h+=`<div class="card lg"><div class="h"><span>${dot('#FF453A',1)} ${c.loser} ${bu?'busted':'cut'}</span><span class="tm">${t}</span></div><div class="p">${bu?`Balance fell below 15% of its start (down more than 85%) at ${t}. Everything it held was sold and its cash went to ${c.leader||'the best win-rate bot'}.`:`Lowest balance at the ${t} cut. Everything it held was sold and its cash went to ${c.leader||'the leader'}.`}</div></div>`;
     if(c.amount!=null)h+=`<div class="card lg"><div class="h"><span>${dot(col(c.leader),1)} ${c.leader}</span><span class="pos">+${usd(c.amount)}</span></div><div class="p">${c.loser}'s cash → ${c.leader}</div></div>`;
     if(c.sells.length)h+=`<div class="card lg"><div class="pills">${c.sells.map(x=>`<span class="pill red">sold ${esc(x.symbol)}</span>`).join('')}</div></div>`;
-    if(c.standings.length)h+=`<div class="card lg"><div class="h"><span>Standings at ${t} cut</span></div><div style="margin-top:6px">${c.standings.map((s,i)=>`<div class="sr"><span>${i+1}  ${dot(col(s.bot),1)} ${s.bot}</span><b>${usd(s.equity)}</b></div>`).join('')}</div></div>`;
+    if(c.standings.length)h+=`<div class="card lg"><div class="h"><span>Standings at ${t} ${bu?'bust':'cut'}</span></div><div style="margin-top:6px">${c.standings.map((s,i)=>`<div class="sr"><span>${i+1}  ${dot(col(s.bot),1)} ${s.bot}</span><b>${usd(s.equity)}</b></div>`).join('')}</div></div>`;
   });
   $('#t-royale').innerHTML=h;tickCd();
 }
@@ -275,7 +259,7 @@ function tickCd(){
     if(w)w.textContent=txt;}
   else if(el)el.innerHTML=D.phase==='finished'?'Royale finished · everything sold at 13:50':'';
 }
-function render(){renderTabs();renderDesk();renderRoyale();renderRadar();renderWidget();renderRecap();
+function render(){renderTabs();renderDesk();renderRoyale();renderWidget();renderRecap();
   const age=D.pushed_at?Math.round(Date.now()/1000-D.pushed_at):null;$('#foot').textContent=`PAPER TRADING · pretend money · no wallet · data ${age==null?'':age+'s old · '}${new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/London'})} London`+(age!=null&&age>90?' · ⚠ box not pushing — data is stale':'');}
 async function load(){
   try{const r=await fetch(API+'?_='+Date.now(),{cache:'no-store'});D=JSON.parse(await r.text());window.__okAt=Date.now();if(D.error){$('#foot').textContent=D.error;return;}
