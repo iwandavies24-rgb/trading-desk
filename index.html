@@ -94,7 +94,7 @@ h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
 .bh{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:14px}.bh .sub{font-weight:500;font-size:12px}
 /* tags */
 .tg{font-size:10px;font-weight:800;letter-spacing:.5px;border-radius:99px;padding:2px 7px;background:rgba(50,215,75,.16);color:var(--profit)}
-.tg.cp{background:rgba(10,132,255,.2);color:#64B5FF}.tg.bu{background:rgba(255,69,58,.18);color:var(--loss)}
+.tg.cp{background:rgba(10,132,255,.2);color:#64B5FF}.tg.nw{background:rgba(191,90,242,.22);color:#DA8FFF}.tg.bu{background:rgba(255,69,58,.18);color:var(--loss)}
 </style></head>
 <body><div id="app">
   <div class="hdr"><h1 id="title">Trading Desk</h1><span class="paper">PAPER · PRETEND $</span></div>
@@ -144,7 +144,7 @@ function fpx(x){return x==null?'–':x>=1?x.toFixed(x>=100?1:3):x>=0.001?Number(
 function heldFor(iso){const m=Math.max(0,Math.floor((nowMs()-new Date(iso).getTime())/60000));return m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';}
 function posRow(p,b,showBot){const pc=p.px&&p.ep?(p.px/p.ep-1)*100:p.pnl_pct,cl=pc>=0?'pos':'neg';
   const link='https://dexscreener.com/solana/'+encodeURIComponent(p.pool);
-  return `<div class="pr">${dot(b.color)}<div class="mid"><div class="ti"><a href="${link}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.cp?' <span class="tg cp">COPY</span>':''}</div><div class="su">${showBot?b.name+' · ':''}<b style="color:#fff">Buy size ${usd(p.cost)}</b> · entry ${fpx(p.ep)} → now ${fpx(p.px)} · held ${heldFor(p.entry_ts)}${p.cp?' · '+esc(p.cp):''}</div></div><div class="amt"><span class="${cl}">${pc>=0?'+':''}${pc.toFixed(1)}%</span><small>now ${usd(p.value)}</small></div></div>`;}
+  return `<div class="pr">${dot(b.color)}<div class="mid"><div class="ti"><a href="${link}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.cp?' <span class="tg cp">COPY</span>':''}${p.nw?' <span class="tg nw">NEWS</span>':''}</div><div class="su">${showBot?b.name+' · ':''}<b style="color:#fff">Buy size ${usd(p.cost)}</b> · entry ${fpx(p.ep)} → now ${fpx(p.px)} · held ${heldFor(p.entry_ts)}${p.cp?' · '+esc(p.cp):''}${p.nw?' · '+esc(p.nw):''}</div></div><div class="amt"><span class="${cl}">${pc>=0?'+':''}${pc.toFixed(1)}%</span><small>now ${usd(p.value)}</small></div></div>`;}
 function openPosDesk(){const all=[];D.bots.forEach(b=>{if(b.alive)(b.positions||[]).forEach(p=>all.push({p,b}));});
   all.sort((x,y)=>y.p.entry_ts.localeCompare(x.p.entry_ts));
   return `<h2>Open positions</h2><div class="card list">`+(all.length?all.map(x=>posRow(x.p,x.b,true)).join(''):`<div class="pr"><div class="mid sub">No open positions — everyone is in cash.</div></div>`)+`</div>`;}
@@ -167,7 +167,7 @@ function renderDesk(){
   h+=`<h2>Activity</h2><div class="card list">`;
   h+=D.feed.length?D.feed.slice(0,30).map(f=>{const buy=f.side==='BUY';
     const amt=buy?`<span class="neg">-${usd(f.size)}</span>`:`<span class="${f.pnl>=0?'pos':'neg'}">${sgn(f.pnl)}</span>`;
-    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}${/^copy/i.test(f.reason||'')?' <span class="tg cp">COPY</span>':''}${/^busted/i.test(f.reason||'')?' <span class="tg bu">BUST</span>':''}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?(/^copy/i.test(f.reason||'')?esc((f.reason.match(/^copy (.+?) \(/)||['',''])[1])+' · ':'')+'slip '+f.slip+'%':esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
+    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}${/^copy/i.test(f.reason||'')?' <span class="tg cp">COPY</span>':''}${/^news/i.test(f.reason||'')?' <span class="tg nw">NEWS</span>':''}${/^busted/i.test(f.reason||'')?' <span class="tg bu">BUST</span>':''}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?((/^copy/i.test(f.reason||'')?esc((f.reason.match(/^copy (.+?) \(/)||['',''])[1])+' · ':'')+(/^news/i.test(f.reason||'')?esc((f.reason.match(/^news ([^:]+)/)||['',''])[1].trim())+' · ':'')+'slip '+f.slip+'%'):esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
     :`<div class="act"><div class="mid sub">No trades yet — bots start at ${hm(D.start)} London.</div></div>`;
   h+=`</div>`;
   $('#t-desk').innerHTML=h;
