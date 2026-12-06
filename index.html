@@ -208,7 +208,7 @@ function renderCallouts(){const C=D.callouts;let h='';
 /* ---------- chart ---------- */
 function renderChart(){
   const H=D.history,W=360,Hh=230,pl=34,pr=8,pt=26,pb=22;
-  const t0=new Date(D.start).getTime();
+  const t0=(D.continuous&&H.ts.length)?new Date(H.ts[0]).getTime():(D.started_at?Math.min(new Date(D.start).getTime(),new Date(D.started_at).getTime()):new Date(D.start).getTime());
   let tN=Math.max(nowMs(),H.ts.length?new Date(H.ts[H.ts.length-1]).getTime():0);
   if(D.phase==='finished')tN=new Date(D.end).getTime();
   tN=Math.max(tN,t0+30*60e3);
@@ -218,7 +218,7 @@ function renderChart(){
   const X=t=>pl+(t-t0)/(tN-t0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb);
   let s=`<svg viewBox="0 0 ${W} ${Hh}" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Helvetica,Arial" >`;
   for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2c2c2e" stroke-width="1"/><text x="${pl-4}" y="${y+3}" fill="#8E8E93" font-size="9" text-anchor="end">$${v.toFixed(0)}</text>`;}
-  const step=tN-t0>4*3600e3?2:1;
+  const span=tN-t0,step=span>48*3600e3?12:span>24*3600e3?6:span>8*3600e3?3:span>4*3600e3?2:1;
   for(let h=Math.ceil(t0/3600e3);h*3600e3<=tN;h+=step){const t=h*3600e3;s+=`<text x="${X(t)}" y="${Hh-6}" fill="#8E8E93" font-size="9" text-anchor="middle">${hm(new Date(t).toISOString())}</text>`;}
   D.cut_events.forEach((c,i)=>{const x=X(new Date(c.ts).getTime());if(x<pl||x>W-pr)return;
     s+=`<line x1="${x}" x2="${x}" y1="${pt-8}" y2="${Hh-pb}" stroke="#FF453A" stroke-width="1" stroke-dasharray="3 3"/><text x="${x-2}" y="${pt-11+ (i%2)*0}" fill="#FF453A" font-size="9" text-anchor="end">${c.kind==='bust'?c.hhmm+' bust':String(c.hour).padStart(2,'0')+':00 cut'}</text>`;});
