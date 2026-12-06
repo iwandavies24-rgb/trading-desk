@@ -114,7 +114,7 @@ h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
 const $=s=>document.querySelector(s);
 const API='https://textdb.dev/api/data/royale-f5cc1635639fb8010e605e44';
 let D=null, tab=new URLSearchParams(location.search).get('tab')||localStorage.getItem('tab')||'desk', skew=0;
-if(!['desk','royale','callouts','widget','recap'].includes(tab))tab='desk';
+if(!['desk','royale','widget','recap'].includes(tab))tab='desk';
 const usd=(x,d=2)=>'$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sgn=(x,d=2)=>(x>=0?'+':'-')+usd(Math.abs(x),d);
 const hm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
@@ -125,7 +125,7 @@ const SHORT={'Runner':'Rides trending winners · trailing stop','Sniper':'Brand-
 const nowMs=()=>Date.now()+skew;
 function fmtCd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
   return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(r).padStart(2,'0');}
-function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['callouts','Call-outs','📣'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
+function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
 function renderTabs(){$('#tabs').innerHTML=tabsDef().map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')"><span class="i">${i}</span>${l}</button>`).join('');
   document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+tab));
   $('#title').textContent={desk:'Trading Desk',royale:'Royale',callouts:'Call-outs',widget:'Widget',recap:'Session recap'}[tab];}
