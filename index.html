@@ -95,12 +95,16 @@ h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
 /* tags */
 .tg{font-size:10px;font-weight:800;letter-spacing:.5px;border-radius:99px;padding:2px 7px;background:rgba(50,215,75,.16);color:var(--profit)}
 .tg.cp{background:rgba(10,132,255,.2);color:#64B5FF}.tg.nw{background:rgba(191,90,242,.22);color:#DA8FFF}.tg.bu{background:rgba(255,69,58,.18);color:var(--loss)}
+.tg.co{background:rgba(255,159,10,.2);color:#FFB340}.tg.sc{background:rgba(255,255,255,.1);color:#fff}.tg.sc.hi{background:rgba(50,215,75,.18);color:var(--profit)}.tg.sc.md{background:rgba(255,214,10,.18);color:#FFD60A}.tg.sc.lo{background:rgba(255,69,58,.18);color:var(--loss)}
+.tg.vr{background:rgba(50,215,75,.18);color:var(--profit)}.tg.vrr{background:rgba(255,69,58,.18);color:var(--loss)}.tg.vw{background:rgba(255,214,10,.18);color:#FFD60A}
+.why{font-size:11.5px;color:var(--sub);margin-top:3px;line-height:1.35}
 </style></head>
 <body><div id="app">
   <div class="hdr"><h1 id="title">Trading Desk</h1><span class="paper">PAPER · PRETEND $</span></div>
 
   <section class="tab on" id="t-desk"></section>
   <section class="tab" id="t-royale"></section>
+  <section class="tab" id="t-callouts"></section>
   <section class="tab" id="t-widget"></section>
   <section class="tab" id="t-recap"></section>
   <div class="foot" id="foot">loading…</div>
@@ -110,7 +114,7 @@ h2{font-size:20px;font-weight:800;margin:18px 2px 10px;letter-spacing:-.3px}
 const $=s=>document.querySelector(s);
 const API='https://textdb.dev/api/data/royale-f5cc1635639fb8010e605e44';
 let D=null, tab=new URLSearchParams(location.search).get('tab')||localStorage.getItem('tab')||'desk', skew=0;
-if(!['desk','royale','widget','recap'].includes(tab))tab='desk';
+if(!['desk','royale','callouts','widget','recap'].includes(tab))tab='desk';
 const usd=(x,d=2)=>'$'+Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sgn=(x,d=2)=>(x>=0?'+':'-')+usd(Math.abs(x),d);
 const hm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
@@ -121,10 +125,10 @@ const SHORT={'Runner':'Rides trending winners · trailing stop','Sniper':'Brand-
 const nowMs=()=>Date.now()+skew;
 function fmtCd(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
   return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(r).padStart(2,'0');}
-function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
+function tabsDef(){const t=[['desk','Desk','◉'],['royale','Royale','〰'],['callouts','Call-outs','📣'],['widget','Widget','▣']];if(D&&D.phase==='finished')t.push(['recap','Recap','★']);return t;}
 function renderTabs(){$('#tabs').innerHTML=tabsDef().map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="setTab('${k}')"><span class="i">${i}</span>${l}</button>`).join('');
   document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+tab));
-  $('#title').textContent={desk:'Trading Desk',royale:'Royale',widget:'Widget',recap:'Session recap'}[tab];}
+  $('#title').textContent={desk:'Trading Desk',royale:'Royale',callouts:'Call-outs',widget:'Widget',recap:'Session recap'}[tab];}
 function setTab(k){tab=k;localStorage.setItem('tab',k);renderTabs();window.scrollTo(0,0);}
 function leader(){return D.bots.filter(b=>b.alive).sort((a,b)=>a.rank-b.rank)[0];}
 function totalSeries(){const H=D.history;if(!H.ts.length)return[];return H.ts.map((t,i)=>({t:new Date(t).getTime(),v:D.bots.reduce((s,b)=>s+(H.series[b.name][i]||0),0)}));}
@@ -142,9 +146,10 @@ function subtitle(b){
 }
 function fpx(x){return x==null?'–':x>=1?x.toFixed(x>=100?1:3):x>=0.001?Number(x.toPrecision(3)).toString():x.toExponential(2).replace('e-','e-');}
 function heldFor(iso){const m=Math.max(0,Math.floor((nowMs()-new Date(iso).getTime())/60000));return m<60?m+'m':Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';}
+function scoreBadge(v){if(v==null)return '<span class="tg sc" title="bought before the score gate">no score</span>';const c=v>=80?'hi':v>=70?'md':'lo';return `<span class="tg sc ${c}">Score ${Math.round(v)}</span>`;}
 function posRow(p,b,showBot){const pc=p.px&&p.ep?(p.px/p.ep-1)*100:p.pnl_pct,cl=pc>=0?'pos':'neg';
   const link='https://dexscreener.com/solana/'+encodeURIComponent(p.pool);
-  return `<div class="pr">${dot(b.color)}<div class="mid"><div class="ti"><a href="${link}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.cp?' <span class="tg cp">COPY</span>':''}${p.nw?' <span class="tg nw">NEWS</span>':''}</div><div class="su">${showBot?b.name+' · ':''}<b style="color:#fff">Buy size ${usd(p.cost)}</b> · entry ${fpx(p.ep)} → now ${fpx(p.px)} · held ${heldFor(p.entry_ts)}${p.cp?' · '+esc(p.cp):''}${p.nw?' · '+esc(p.nw):''}</div></div><div class="amt"><span class="${cl}">${pc>=0?'+':''}${pc.toFixed(1)}%</span><small>now ${usd(p.value)}</small></div></div>`;}
+  return `<div class="pr">${dot(b.color)}<div class="mid"><div class="ti"><a href="${link}" target="_blank" rel="noopener">${esc(p.symbol)}</a>${p.cp?' <span class="tg cp">COPY</span>':''}${p.nw?' <span class="tg nw">NEWS</span>':''}${p.kind==='callout'?' <span class="tg co">CALLOUT</span>':''} ${scoreBadge(p.score)}</div><div class="su">${showBot?b.name+' · ':''}<b style="color:#fff">Buy size ${usd(p.cost)}</b> · entry ${fpx(p.ep)} → now ${fpx(p.px)} · held ${heldFor(p.entry_ts)}${p.cp?' · '+esc(p.cp):''}${p.nw?' · '+esc(p.nw):''}${p.co?' · called by '+esc(p.co):''}</div></div><div class="amt"><span class="${cl}">${pc>=0?'+':''}${pc.toFixed(1)}%</span><small>now ${usd(p.value)}</small></div></div>`;}
 function openPosDesk(){const all=[];D.bots.forEach(b=>{if(b.alive)(b.positions||[]).forEach(p=>all.push({p,b}));});
   all.sort((x,y)=>y.p.entry_ts.localeCompare(x.p.entry_ts));
   return `<h2>Open positions</h2><div class="card list">`+(all.length?all.map(x=>posRow(x.p,x.b,true)).join(''):`<div class="pr"><div class="mid sub">No open positions — everyone is in cash.</div></div>`)+`</div>`;}
@@ -160,6 +165,7 @@ function renderDesk(){
   h+=`<div class="row status"><span class="sub">paper trading · live prices</span><span>${D.phase==='waiting'?'':dot(L.color,1)} <b>${D.phase==='waiting'?D.n_alive+' BOTS READY':L.name.toUpperCase()}</b> ${D.phase==='waiting'?'':'leads · '+open+' open'}</span></div>`;
   h+=`<div class="big">${usd(tot)}</div>`;
   h+=`<div class="delta"><span class="${d>=0?'pos':'neg'}">${d>=0?'▲':'▼'} ${usd(Math.abs(d))} (${Math.abs(pc).toFixed(2)}%)</span><span class="pill ${mult<1?'loss':''}">${mult.toFixed(2)}x</span></div>`;
+  h+=renderFloor();h+=renderPerf();
   const held=D.bots.filter(b=>b.alive&&b.positions.length).map(b=>({b,p:[...b.positions].sort((x,y)=>y.entry_ts.localeCompare(x.entry_ts))[0]})).sort((x,y)=>y.p.entry_ts.localeCompare(x.p.entry_ts))[0];
   if(held)h+=`<div class="nowp">${dot(held.b.color,1)}<span><b>${held.b.name}</b> · holding ${esc(held.p.symbol)}</span></div>`;
   h+=`<div class="card list">`+bots.map((b,i)=>`<div class="stand ${b.alive?'':'cut'}"><span class="rk">${b.alive?b.rank:'–'}</span>${dot(b.color)}<div class="mid"><div class="nm">${b.name}</div><div class="st">${esc(subtitle(b))}</div></div><div class="bal">${usd(b.alive?b.equity:0)}</div></div>`).join('')+`</div>`;
@@ -167,11 +173,38 @@ function renderDesk(){
   h+=`<h2>Activity</h2><div class="card list">`;
   h+=D.feed.length?D.feed.slice(0,30).map(f=>{const buy=f.side==='BUY';
     const amt=buy?`<span class="neg">-${usd(f.size)}</span>`:`<span class="${f.pnl>=0?'pos':'neg'}">${sgn(f.pnl)}</span>`;
-    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}${/^copy/i.test(f.reason||'')?' <span class="tg cp">COPY</span>':''}${/^news/i.test(f.reason||'')?' <span class="tg nw">NEWS</span>':''}${/^busted/i.test(f.reason||'')?' <span class="tg bu">BUST</span>':''}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?((/^copy/i.test(f.reason||'')?esc((f.reason.match(/^copy (.+?) \(/)||['',''])[1])+' · ':'')+(/^news/i.test(f.reason||'')?esc((f.reason.match(/^news ([^:]+)/)||['',''])[1].trim())+' · ':'')+'slip '+f.slip+'%'):esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
+    return `<div class="act">${dot(col(f.bot))}<div class="mid"><div class="ti">${buy?'Bought':'Sold'} ${esc(f.symbol)}${/^copy/i.test(f.reason||'')?' <span class="tg cp">COPY</span>':''}${/^news/i.test(f.reason||'')?' <span class="tg nw">NEWS</span>':''}${/^callout/i.test(f.reason||'')?' <span class="tg co">CALLOUT</span>':''}${/^busted/i.test(f.reason||'')?' <span class="tg bu">BUST</span>':''}</div><div class="su">${f.bot} · ${hm(f.ts)} · ${buy?((/^copy/i.test(f.reason||'')?esc((f.reason.match(/^copy (.+?) \(/)||['',''])[1])+' · ':'')+(/^news/i.test(f.reason||'')?esc((f.reason.match(/^news ([^:]+)/)||['',''])[1].trim())+' · ':'')+(/^callout/i.test(f.reason||'')?esc((f.reason.match(/^CALLOUT (\S+)/i)||['',''])[1])+' · ':'')+((f.reason||'').match(/score ([\d.]+)/)?'score '+Math.round(+(f.reason.match(/score ([\d.]+)/)[1]))+' · ':'')+'slip '+f.slip+'%'):esc(f.reason)}</div></div><div class="amt">${amt}</div></div>`}).join('')
     :`<div class="act"><div class="mid sub">No trades yet — bots start at ${hm(D.start)} London.</div></div>`;
   h+=`</div>`;
   $('#t-desk').innerHTML=h;
 }
+const spc=(v,d)=>v==null?'–':(v>=0?'+':'')+Number(v).toFixed(d==null?1:d);
+function renderFloor(){const P=D.perf&&D.perf.protect;if(!P||!P.enabled)return '';
+  const on=P.on,col=P.total<=P.floor?'var(--loss)':on?'#FFD60A':'var(--profit)';
+  let h=`<div class="card lg" style="border:1px solid ${col}"><div class="h"><span>🛡 Floor ${usd(P.floor,0)} · Total ${usd(P.total)} · Protection <b style="color:${col}">${on?'ON':'OFF'}</b></span></div>`;
+  h+=`<div class="sr"><span>${P.buffer>=0?'Above':'Below'} the floor by</span><b class="${P.buffer>=0?'pos':'neg'}">${usd(Math.abs(P.buffer))}</b></div><div class="sr"><span>Combined peak</span><b>${usd(P.peak)}</b></div><div class="sr"><span>Combined low</span><b class="${P.low<=P.floor?'neg':''}">${usd(P.low)}</b></div>`;
+  h+=`<div class="sr"><span>Floor breached</span><b class="${P.breached?'neg':'pos'}">${P.breached?'yes':'never'}</b></div>`;
+  h+=`<div class="fine" style="margin-top:6px">${on?'Protection ON (total ≤ '+usd(P.on_at,0)+'): half-size buys (+$10 kept), ≤'+(P.params?P.params.max_open:1)+' open position per bot, total stop-loss risk ≤ '+usd(P.params?P.params.max_loss:5,0)+', tighter stops, take small wins ('+Math.round((P.params?P.params.tp:.08)*100)+'%), trailing stop from +'+Math.round((P.params?P.params.trail_arm:.05)*100)+'%.':'Normal trading. Protection switches ON at '+usd(P.on_at,0)+' or below and OFF again above '+usd(P.off_above,0)+'.'} The learner can only tighten these rules.</div></div>`;return h;}
+function renderPerf(){const P=D.perf;if(!P||!P.cumulative)return '';const c=P.cumulative,pr=P.profitability||{},e=pr.edge||{},t=P.today||{};
+  let h=`<div class="card lg"><div class="h"><span>Since fresh start · cumulative</span><span class="${c.overall_pnl>=0?'pos':'neg'}">${sgn(c.overall_pnl)} (${spc(c.overall_pct)}%)</span></div>`;
+  h+=`<div class="p" style="margin:4px 0 6px">${usd(c.total_equity)} now from ${usd(c.injected)} put in (no top-ups; busted bots stay out) · today ${t.net==null?'–':sgn(t.net)} over ${t.closed||0} closed trades</div>`;
+  h+=Object.entries(c.bots||{}).map(([n,b])=>`<div class="sr"><span>${dot(col(n),1)} ${n}${b.status!=='ACTIVE'?' <span class="tg bu">'+esc(b.status)+'</span>':''}${b.revivals?' <span class="sub">· revived '+b.revivals+'×</span>':''}</span><b class="${b.cum_pnl>=0?'pos':'neg'}">${sgn(b.cum_pnl)}</b></div>`).join('');
+  h+=`</div><div class="card lg"><div class="h"><span>Profitability check</span><span class="tg ${pr.passed?'':'bu'}">${pr.passed?'PASSED':'NOT YET'}</span></div>`;
+  h+=`<div class="sr"><span>Green days in a row (≥30 trades)</span><b>${pr.consecutive_ok||0} / 3</b></div>`;
+  h+=`<div class="sr"><span>Score ≥80 entries</span><b class="${e.positive?'pos':e.n?'neg':''}">${e.n?e.n+' · avg '+spc(e.avg_pnl_pct)+'% · '+e.win_rate+'% win':'none closed yet'}</b></div>`;
+  h+=(pr.days||[]).slice(-5).map(d=>`<div class="sr"><span class="sub">${esc(d.day)} · ${d.closed} trades</span><b class="${d.net>=0?'pos':'neg'}">${sgn(d.net)}${d.ok?' ✓':''}</b></div>`).join('');
+  h+=`<div class="fine" style="margin-top:6px">${esc(pr.rule||'')}</div></div>`;return h;}
+function vtag(v){return v==='REAL'?'<span class="tg vr">REAL</span>':v==='RUG-RISK'?'<span class="tg vrr">RUG-RISK</span>':'<span class="tg vw">'+esc(v)+'</span>';}
+function kmc(x){return x==null?'–':x>=1e6?'$'+(x/1e6).toFixed(2)+'M':x>=1e3?'$'+(x/1e3).toFixed(1)+'k':'$'+Math.round(x);}
+function renderCallouts(){const C=D.callouts;let h='';
+  if(!C){$('#t-callouts').innerHTML='<div class="card lg"><div class="p" style="margin:0">Call-out reader not running yet.</div></div>';return;}
+  const n=C.counts||{},age=C.updated?Math.round(nowMs()/1000-C.updated):null;
+  h+=`<div class="kick">GMGN call-out radar · read separately from news · paper</div>`;
+  h+=`<div class="card lg"><div class="h"><span>${C.ok?'🟢 Reading':'🔴 Not reading'} ${C.challenged?'· challenged (fallback: X call-outs)':''}</span><span class="tm">${age==null?'':age<60?age+'s ago':Math.round(age/60)+'m ago'}</span></div>`;
+  h+=`<div class="pills" style="margin-top:6px"><span class="pill">REAL ${n.REAL||0}</span><span class="pill red">RUG-RISK ${n['RUG-RISK']||0}</span><span class="pill">WATCH ${n.WATCH||0}</span><span class="pill">checking ${n.PENDING||0}</span></div>`;
+  h+=`<div class="fine" style="margin-top:6px">Every call-out goes through the full security check and 100-point score. REAL = score ≥80 and no critical failure; RUG-RISK = a critical failure or score under 70; WATCH = 70–79 or something couldn't be checked. Bots only buy a call-out if it passes the score gate and their own rules.</div></div>`;
+  h+=`<div class="card list">`+((C.calls||[]).length?C.calls.map(c=>`<div class="pr"><div class="mid"><div class="ti"><a href="https://dexscreener.com/solana/${encodeURIComponent(c.mint||'')}" target="_blank" rel="noopener">${esc(c.symbol||'?')}</a> ${vtag(c.verdict)} ${c.score!=null?scoreBadge(c.score):''}</div><div class="su">called by ${esc(c.caller||'?')}${c.acc!=null?' ('+Math.round(c.acc*100)+'% right)':''} · ${c.ts?hm(new Date(c.ts*1000).toISOString()):''} · mcap ${kmc(c.mcap)}</div><div class="why">${(c.reasons||[]).map(esc).join(' · ')}</div></div></div>`).join(''):`<div class="pr"><div class="mid sub">No judged call-outs yet.</div></div>`)+`</div>`;
+  $('#t-callouts').innerHTML=h;}
 /* ---------- chart ---------- */
 function renderChart(){
   const H=D.history,W=360,Hh=230,pl=34,pr=8,pt=26,pb=22;
@@ -199,7 +232,7 @@ function renderChart(){
   const box=D.bots.map(b=>`<div class="${b.alive?'':'c'}"><span>${dot(b.color,1)} ${b.name.split(' ')[0]}</span><b>${usd(b.alive?b.equity:0)}</b></div>`).join('');
   return `<div class="chartwrap">${s}<div class="bbox">${box}</div></div>`;
 }
-function lsrc(k){return k==='kind:normal'?'rule trades':k==='kind:copy'?'all COPY trades':k==='kind:news'?'all NEWS trades':k.startsWith('copy:')?'COPY '+esc(k.slice(5)):k.startsWith('news:')?'NEWS '+esc(k.slice(5)):esc(k);}
+function lsrc(k){return k==='kind:normal'?'rule trades':k==='kind:copy'?'all COPY trades':k==='kind:news'?'all NEWS trades':k==='kind:callout'?'all CALLOUT trades':k.startsWith('callout:')?'CALLOUT '+esc(k.slice(8)):k.startsWith('score:')?'score '+esc(k.slice(6)):k.startsWith('weak:')?'weak '+esc(k.slice(5)):k.startsWith('copy:')?'COPY '+esc(k.slice(5)):k.startsWith('news:')?'NEWS '+esc(k.slice(5)):esc(k);}
 function renderLearn(){const L=D.learn;if(!L||!L.bots)return '';
   const rg=L.regime||{},rcol={cold:'#64B5FF',hot:'#FF9F0A',normal:'#8E8E93'}[rg.label]||'#8E8E93',al=new Set(D.bots.filter(b=>b.alive).map(b=>b.name));
   const sp=(v,d)=>v==null?'–':(v>=0?'+':'')+Number(v).toFixed(d==null?1:d);
@@ -273,7 +306,7 @@ function tickCd(){
     if(w)w.textContent=txt;}
   else if(el)el.innerHTML=D.phase==='finished'?'Royale finished · everything sold at 13:50':'';
 }
-function render(){renderTabs();renderDesk();renderRoyale();renderWidget();renderRecap();
+function render(){renderTabs();renderDesk();renderRoyale();renderCallouts();renderWidget();renderRecap();
   const age=D.pushed_at?Math.round(Date.now()/1000-D.pushed_at):null;$('#foot').textContent=`PAPER TRADING · pretend money · no wallet · data ${age==null?'':age+'s old · '}${new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/London'})} London`+(age!=null&&age>90?' · ⚠ box not pushing — data is stale':'');}
 async function load(){
   try{const r=await fetch(API+'?_='+Date.now(),{cache:'no-store'});D=JSON.parse(await r.text());window.__okAt=Date.now();if(D.error){$('#foot').textContent=D.error;return;}
